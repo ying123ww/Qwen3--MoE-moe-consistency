@@ -346,7 +346,7 @@ async def abort(args: Namespace, rollout_id: int) -> list[list[Sample]]:
     response = await get(f"http://{args.sglang_router_ip}:{args.sglang_router_port}/workers")
     urls = [worker["url"] for worker in response["workers"]]
 
-    await abort_servers_until_idle(urls)
+    await abort_servers_until_idle(urls, rollout_id=rollout_id)
 
     # make sure all the pending tasks are finished
     count = 0
