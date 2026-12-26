@@ -18,8 +18,8 @@ from prepare_online_config import prepare
 
 
 def main():
-    parser=argparse.ArgumentParser();parser.add_argument('--run-id',required=True);parser.add_argument('--timing-run',type=Path,required=True);args=parser.parse_args()
-    if socket.gethostname()!='ai_hgx_03':raise RuntimeError('Use ai_hgx_03')
+    parser=argparse.ArgumentParser();parser.add_argument('--run-id',required=True);parser.add_argument('--timing-run',type=Path,required=True);parser.add_argument('--expected-host',default='ai_hgx_03');args=parser.parse_args()
+    if socket.gethostname()!=args.expected_host:raise RuntimeError('Use '+args.expected_host)
     timing=json.loads((args.timing_run/'results.json').read_text())
     if not timing['complete'] or timing['median_paired_change_percent']>=0:raise RuntimeError('P12 confirmed winner unavailable')
     variant=timing['winner'];run=guard.PREP/'gpu_runs'/args.run_id;run.mkdir(exist_ok=False)
@@ -48,7 +48,7 @@ def main():
         guard.save(run/'prepared-online-config.json',config);guard.save(run/'argv.json',argv);guard.save(run/'resources.json',resources)
         source_paths=sorted(folder.glob('*.py'))+sorted(p12.glob('*.py'))
         hashes={str(p):hashlib.sha256(p.read_bytes()).hexdigest() for p in source_paths}
-        guard.save(run/'manifest.json',dict(variant=variant,p12_run=str(args.timing_run),source_sha256=hashes,protocol='V89 lr1e-6 StatelessAdam/reset states,controlled0/1diagnosticreward,3realrollouts,full colocated tensor sync (training NCCL collection, Gloo/IPC delivery),1024targets perversion',restore_keepalive=False))
+        guard.save(run/'manifest.json',dict(host=socket.gethostname(),variant=variant,p12_run=str(args.timing_run),source_sha256=hashes,protocol='V89 lr1e-6 StatelessAdam/reset states,controlled0/1diagnosticreward,3realrollouts,full colocated tensor sync (training NCCL collection, Gloo/IPC delivery),1024targets perversion',restore_keepalive=False))
         cache_keys=('PATH','PYTHONPATH','CUDA_HOME','CUDACXX','CPATH','LD_LIBRARY_PATH','CUDNN_HOME','TMPDIR','TMP','TEMP','TVM_FFI_CACHE_DIR','TRITON_CACHE_DIR','TORCHINDUCTOR_CACHE_DIR','CUDA_CACHE_PATH','XDG_CACHE_HOME','HF_HUB_OFFLINE','TRANSFORMERS_OFFLINE','OMP_NUM_THREADS','PYTHONUNBUFFERED','PYTHONFAULTHANDLER','CUDA_DEVICE_MAX_CONNECTIONS','CUBLAS_WORKSPACE_CONFIG','NVTE_ALLOW_NONDETERMINISTIC_ALGO','TE_DISABLE_FA3','TORCH_COMPILE_DISABLE','NO_PROXY','no_proxy')
         runtime_env={key:str(value) for key,value in env.items() if key in cache_keys or key.startswith(('SLIME_','SGLANG_','MEGATRON_','NCCL_'))}
         for key in ('ENABLE_ROUTING_REPLAY','OPEN_TRAINING_INT4_FAKE_QAT_FLAG'):runtime_env[key]=env[key]
